@@ -7,10 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * Opens the Dodo Payments customer portal, where users update payment methods, change plans,
- * download invoices and cancel. We deliberately build none of that ourselves.
- */
+/** Opens the Dodo Payments customer portal, where users update payment methods, change plans, download invoices and cancel. */
 export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, vi } from 'vitest';
-import { clearMemoryCache } from '../src/config';
 import { handleRequest } from '../src/handler';
-import type { Env, FormConfig } from '../src/types';
+import type { Env, FormConfig } from '../src/shared/types';
 
 export const SUPABASE = 'https://proj.supabase.co';
 export const FORM_ID = '11111111-1111-4111-8111-111111111111';
@@ -91,7 +90,6 @@ export function callsTo(fragment: string) {
 export function installHarness(): void {
   beforeEach(() => {
     upstream = { form: baseForm, quotaOk: true, emailBudget: 'ok', turnstileSuccess: true, calls: [] };
-    clearMemoryCache();
     kv = new Map();
     pending = [];
     vi.spyOn(console, 'log').mockImplementation(() => undefined);

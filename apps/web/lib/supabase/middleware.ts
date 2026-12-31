@@ -2,11 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { assertSupabaseEnv, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config/env';
 
-/**
- * Refreshes the Supabase session cookie on every request and gates /dashboard.
- * getUser() validates the JWT with Supabase Auth, unlike getSession() which
- * only reads the cookie and must never be trusted for authorization.
- */
+/** Refreshes the Supabase session cookie on every request and gates /dashboard. getUser() validates the JWT with Supabase Auth, unlike getSession() which only reads the cookie and must never be trusted for authorization. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   assertSupabaseEnv();
   let response = NextResponse.next({ request });

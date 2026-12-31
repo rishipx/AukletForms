@@ -20,9 +20,7 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 
-# Backups and logs
-*.tar.enc
-*.dump
+# Logs
 *.log
 
 # OS and editor files

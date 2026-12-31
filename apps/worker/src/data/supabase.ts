@@ -1,13 +1,9 @@
-import { log } from './log';
-import { problems } from './problem';
-import type { Env, FormConfig, NotifyStatus, SubmissionRow } from './types';
-import { isRecord } from './types';
+import { log } from '../shared/log';
+import { problems } from '../shared/problem';
+import type { Env, FormConfig, NotifyStatus, SubmissionRow } from '../shared/types';
+import { isRecord } from '../shared/types';
 
-/**
- * Minimal PostgREST client. Uses fetch directly (no supabase-js) to keep the
- * Worker small and cold starts fast. All calls use the service-role key, which
- * bypasses RLS, so this module must only ever run server-side.
- */
+/** Minimal PostgREST client. */
 
 const FORM_COLUMNS = 'id,user_id,name,target_email,allowed_domains,redirect_url,slack_webhook_url,discord_webhook_url,enable_turnstile,turnstile_secret_key';
 const SYNC_TIMEOUT_MS = 4000;
@@ -84,10 +80,7 @@ export async function fetchForm(env: Env, formId: string): Promise<FormConfig | 
   return row;
 }
 
-/**
- * Atomically check and consume one submission slot (see supabase/migrations).
- * TRUE = slot consumed, FALSE = quota exhausted.
- */
+/** Atomically check and consume one submission slot (see supabase/migrations). */
 export async function consumeQuota(env: Env, userId: string): Promise<boolean> {
   let res: Response;
   try {
@@ -129,11 +122,7 @@ export async function insertSubmission(env: Env, row: SubmissionRow): Promise<vo
 
 export type EmailBudget = 'ok' | 'form_cap' | 'global_cap';
 
-/**
- * Atomically reserve one notification email against the per-form and global daily caps.
- * Fails OPEN (returns 'ok') if the database cannot be reached: the submission is still
- * worth notifying, and Resend itself enforces the hard limit.
- */
+/** Atomically reserve one notification email against the per-form and global daily caps. */
 export async function reserveEmailSlot(env: Env, formId: string, formCap: number, globalCap: number): Promise<EmailBudget> {
   try {
     const res = await fetch(`${restBase(env)}/rpc/consume_email_slot`, {

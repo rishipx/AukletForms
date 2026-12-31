@@ -1,8 +1,4 @@
-/**
- * RFC 7807 "problem details" errors. Every non-2xx/3xx response from the
- * Worker is `application/problem+json` with a stable `type` slug, so clients
- * can branch on `type` rather than parsing prose.
- */
+/** RFC 7807 "problem details" errors. */
 
 const PROBLEM_TYPE_BASE = 'https://auklet.dev/problems/';
 

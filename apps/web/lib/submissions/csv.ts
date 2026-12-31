@@ -1,11 +1,7 @@
 import { stringifyValue } from '@/lib/submissions/payload';
 import type { SubmissionRecord } from '@/lib/types';
 
-/**
- * Cells starting with = + - @ (or tab/CR) are executed as formulas by Excel and
- * Sheets. Submitters control these values, so prefix them with an apostrophe
- * (OWASP "CSV injection" guidance). The cost: a legitimate "-5" opens as "'-5".
- */
+/** Cells starting with = + - @ (or tab/CR) are executed as formulas by Excel and Sheets. */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 export function csvCell(value: unknown): string {

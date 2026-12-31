@@ -29,24 +29,20 @@ jobs:
       - run: npm ci
       - run: npm run format:check
 
-  workers:
-    name: ${{ matrix.app }}
+  worker:
+    name: worker
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [worker, selfhost-worker]
     defaults:
       run:
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/worker
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+          cache-dependency-path: apps/worker/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

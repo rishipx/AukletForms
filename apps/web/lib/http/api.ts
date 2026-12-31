@@ -63,11 +63,7 @@ export function siteOrigin(request: Request): string {
   return host ? `${proto}://${host}` : new URL(request.url).origin;
 }
 
-/**
- * CSRF defence for cookie-authenticated POST routes: browsers always send Origin
- * on fetch() POSTs, and a cross-site page cannot forge it. Require it to match
- * this site.
- */
+/** CSRF defence for cookie-authenticated POST routes: browsers always send Origin on fetch() POSTs, and a cross-site page cannot forge it. */
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get('origin');
   if (origin === null) throw apiProblems.badOrigin();

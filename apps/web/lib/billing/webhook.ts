@@ -1,12 +1,6 @@
 import { Webhook } from 'standardwebhooks';
 
-/**
- * Verifies a Dodo Payments webhook (Standard Webhooks spec): HMAC-SHA256 over
- * `{webhook-id}.{webhook-timestamp}.{raw body}`, with a 5 minute timestamp tolerance.
- * Returns the parsed JSON body, or throws if the signature, timestamp or JSON is bad.
- *
- * Kept separate from the route so it can be unit-tested with real signatures.
- */
+/** Verifies a Dodo Payments webhook (Standard Webhooks spec): HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{raw body}`, with a 5 minute timestamp tolerance. */
 export function verifyWebhook(rawBody: string, headers: Headers, secret: string): unknown {
   const id = headers.get('webhook-id');
   const timestamp = headers.get('webhook-timestamp');

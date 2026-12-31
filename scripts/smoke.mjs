@@ -110,4 +110,4 @@ try {
 
 const failed = results.filter((r) => !r).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);
-process.exit(failed === 0 ? 1 - 1 : 1);
+process.exit(failed === 0 ? 0 : 1);

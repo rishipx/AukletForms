@@ -1,17 +1,4 @@
-/**
- * Secrets stored in the database (form Turnstile keys) are encrypted with AES-256-GCM.
- * The dashboard encrypts on save; the Worker decrypts at the moment of use, so the KV
- * cache, database dumps and backups only ever contain ciphertext.
- *
- * Format: "enc:v1:" + base64( 12-byte IV || ciphertext || 16-byte GCM tag )
- * Key:    TURNSTILE_ENC_KEY = base64 of 32 random bytes (`openssl rand -base64 32`)
- *
- * This file is duplicated in apps/web/lib/security/secrets.ts; both are tested against the same
- * fixed vector so they cannot drift apart.
- *
- * A value without the prefix is treated as plaintext and returned unchanged, so a form saved
- * without an encryption key keeps working.
- */
+/** Secrets stored in the database (form Turnstile keys) are encrypted with AES-256-GCM. */
 
 const PREFIX = 'enc:v1:';
 const IV_BYTES = 12;

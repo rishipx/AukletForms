@@ -1,8 +1,4 @@
-/**
- * Copy-paste integration snippets, generated from the user's live endpoint.
- * Built from line arrays (not template literals) so the output can freely
- * contain braces and dollar signs.
- */
+/** Copy-paste integration snippets, generated from the user's live endpoint. */
 
 export interface SnippetOptions {
   endpoint: string;

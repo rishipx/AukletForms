@@ -1,11 +1,7 @@
 import type { FieldErrors } from '@/lib/types';
 import { isValidEmail } from '@/lib/utils';
 
-/**
- * Server-side validation for form settings. Mirrors the CHECK constraints in the
- * database schema and the webhook host allow-list enforced by the Worker, so users
- * get a precise message here instead of a database error later.
- */
+/** Server-side validation for form settings. */
 
 export const SLACK_HOSTS: readonly string[] = ['hooks.slack.com'];
 export const DISCORD_HOSTS: readonly string[] = ['discord.com', 'ptb.discord.com', 'canary.discord.com', 'discordapp.com'];
@@ -27,11 +23,7 @@ export interface FormInput {
 
 export type ParseResult = { ok: true; value: FormInput } | { ok: false; errors: FieldErrors };
 
-/**
- * Normalizes `https://Example.com/contact`, `EXAMPLE.com`, `localhost:3000` or
- * `*.example.com` into the canonical form stored in allowed_domains
- * (host[:port], lowercase, optional `*.` prefix). Returns null when invalid.
- */
+/** Normalizes `https://Example.com/contact`, `EXAMPLE.com`, `localhost:3000` or `*.example.com` into the canonical form stored in allowed_domains (host[:port], lowercase, optional `*.` prefix). */
 export function normalizeDomain(raw: string): string | null {
   let s = raw.trim().toLowerCase();
   if (s === '') return null;

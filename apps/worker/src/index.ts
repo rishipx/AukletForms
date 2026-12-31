@@ -1,6 +1,6 @@
 import { handleRequest } from './handler';
 import { runMaintenance } from './maintenance';
-import type { Env } from './types';
+import type { Env } from './shared/types';
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

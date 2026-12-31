@@ -6,15 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { ActionState } from '@/lib/types';
 import { errorMessage, log } from '@/lib/log';
 
-/**
- * Permanently deletes the signed-in user's account. Deleting the auth user cascades to the
- * profile, forms and submissions (ON DELETE CASCADE), so nothing personal is left behind in our database.
- *
- * Guards:
- *  - the user must type their own email address (checked here, not just in the browser);
- *  - an active or on-hold subscription must be cancelled first, so nobody keeps being billed
- *    for an account that no longer exists.
- */
+/** Permanently deletes the signed-in user's account. */
 export async function deleteAccountAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
   const {

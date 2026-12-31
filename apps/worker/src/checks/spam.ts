@@ -1,4 +1,4 @@
-import type { Payload } from './types';
+import type { Payload } from '../shared/types';
 
 /** Hidden fields real users never fill in. Any populated value marks the submission as a bot. */
 const HONEYPOT_FIELDS: ReadonlySet<string> = new Set(['_gotcha', '_botcheck', '_honeypot']);
@@ -56,11 +56,7 @@ function countLinks(value: unknown, depth: number): number {
   return 0;
 }
 
-/**
- * Deliberately conservative: link stuffing is the most common form-spam pattern and
- * almost never appears in a real enquiry. Flagged submissions are still stored so the
- * owner can read them in the dashboard; they just do not use up the email budget.
- */
+/** Deliberately conservative: link stuffing is the most common form-spam pattern and almost never appears in a real enquiry. */
 export function looksLikeSpam(payload: Payload): boolean {
   return countLinks(payload, 0) >= SPAM_LINK_THRESHOLD;
 }

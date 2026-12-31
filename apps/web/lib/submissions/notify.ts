@@ -7,10 +7,7 @@ export interface NotifyBadge {
   hint: string;
 }
 
-/**
- * Only outcomes that need the owner's attention get a badge. "sent", "pending" and
- * unknown (rows from before this feature) show nothing, and spam has its own badge.
- */
+/** Only outcomes that need the owner's attention get a badge. "sent", "pending" and unknown (rows from before this feature) show nothing, and spam has its own badge. */
 export function notifyBadge(status: NotifyStatus | null): NotifyBadge | null {
   switch (status) {
     case 'skipped_cap':

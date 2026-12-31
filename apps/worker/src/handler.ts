@@ -1,15 +1,15 @@
-import { loadFormConfig } from './config';
-import { decideCors, preflightHeaders } from './cors';
-import { processSubmission } from './dispatch';
-import { errorMessage, log } from './log';
-import { contentMime, parseBody } from './parse';
-import { baseHeaders, thankYouPage } from './pages';
-import { problemResponse, problems, ProblemError } from './problem';
-import { decryptSecret } from './secrets';
-import { extractControlFields, looksLikeSpam } from './spam';
-import { consumeQuota } from './supabase';
-import { verifyTurnstile } from './turnstile';
-import type { Env, FormConfig, SubmissionRow } from './types';
+import { loadFormConfig } from './data/config';
+import { decideCors, preflightHeaders } from './checks/cors';
+import { notify } from './delivery/dispatch';
+import { errorMessage, log } from './shared/log';
+import { contentMime, parseBody } from './checks/parse';
+import { baseHeaders, thankYouPage } from './shared/pages';
+import { problemResponse, problems, ProblemError } from './shared/problem';
+import { decryptSecret } from './shared/secrets';
+import { extractControlFields, looksLikeSpam } from './checks/spam';
+import { consumeQuota, insertSubmission } from './data/supabase';
+import { verifyTurnstile } from './checks/turnstile';
+import type { Env, FormConfig, SubmissionRow } from './shared/types';
 
 const FORM_PATH = /^\/v1\/f\/([^/]+)\/?$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -127,21 +127,25 @@ async function acceptSubmission(
     is_spam: looksLikeSpam(cleaned),
     notify_status: 'pending',
   };
+  if (row.is_spam) row.notify_status = 'skipped_spam';
 
-  ctx.waitUntil(
-    processSubmission(env, form, row, request.headers.get('origin') ?? request.headers.get('referer'), requestId).catch((err: unknown) => {
-      log('error', 'submission processing crashed', { submissionId: row.id, requestId, error: errorMessage(err) });
-    }),
-  );
+  // Saved before we answer, so "success" always means the submission is stored.
+  try {
+    await insertSubmission(env, row);
+  } catch (err) {
+    log('error', 'could not save submission', { formId: form.id, requestId, error: errorMessage(err) });
+    throw problems.upstreamUnavailable('Your submission could not be saved. Please retry shortly.');
+  }
+
+  if (!row.is_spam) {
+    const origin = request.headers.get('origin') ?? request.headers.get('referer');
+    ctx.waitUntil(notify(env, form, row, origin, requestId));
+  }
 
   return successResponse(request, env, form, json, row.id, corsHeaders);
 }
 
-/**
- * JSON for programmatic clients, redirect for native browser form posts.
- * Native form posts always carry `Sec-Fetch-Mode: navigate`; fetch()/XHR send
- * `cors`, and following a cross-origin 302 from fetch() would fail anyway.
- */
+/** JSON for programmatic clients, redirect for native browser form posts. */
 function wantsJson(request: Request): boolean {
   const accept = (request.headers.get('accept') ?? '').toLowerCase();
   return accept.includes('application/json') || contentMime(request) === 'application/json' || request.headers.get('sec-fetch-mode') === 'cors';

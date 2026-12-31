@@ -10,10 +10,7 @@ interface BillingButtonProps extends Omit<ButtonProps, 'onClick' | 'children' | 
   label: string;
 }
 
-/**
- * POSTs to one of our billing routes and sends the browser to the Dodo Payments-hosted
- * page it returns. Errors arrive as RFC 7807 problem details and are shown inline.
- */
+/** POSTs to one of our billing routes and sends the browser to the Dodo Payments-hosted page it returns. */
 export function BillingButton({ endpoint, body, label, ...props }: BillingButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
