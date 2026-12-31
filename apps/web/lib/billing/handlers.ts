@@ -3,19 +3,7 @@ import type { PlanTier } from '@/lib/types';
 import { UUID_RE } from '@/lib/utils';
 import { PLAN_LIMITS, type PaidPlan } from './plans';
 
-/**
- * Dodo Payments webhook business logic. Pure with respect to I/O: the database and the
- * clock come in through `BillingDeps`, so the full behaviour is unit-tested without Dodo or Supabase.
- *
- * Design rules:
- *  - Every write is ABSOLUTE ("set plan to pro"), never relative, so replays are harmless.
- *  - Each webhook-id is claimed first; duplicates are acknowledged and skipped.
- *  - Dodo guarantees no ordering, so each profile stores the timestamp of the newest event
- *    applied (`billing_updated_at`) and older events are ignored. A late `subscription.active`
- *    can therefore never resurrect a subscription that was already cancelled.
- *  - If a handler throws, the claim is released and the error propagates, so the route
- *    answers 5xx and Dodo retries (up to 8 attempts over about a day).
- */
+/** Dodo Payments webhook business logic. */
 
 export interface ProfileRef {
   id: string;
@@ -43,7 +31,8 @@ export interface BillingStore {
   findProfileByCustomerId(customerId: string): Promise<ProfileRef | null>;
   /** Must return null unless exactly one profile matches. */
   findProfileByEmail(email: string): Promise<ProfileRef | null>;
-  updateProfile(id: string, patch: ProfilePatch): Promise<void>;
+  /** Writes only if no newer event has been applied. Returns false if the patch was stale. */
+  updateProfile(id: string, patch: ProfilePatch): Promise<boolean>;
 }
 
 export interface BillingDeps {
@@ -80,8 +69,6 @@ export async function processDodoEvent(webhookId: string, event: DodoEvent, deps
     throw err;
   }
 }
-
-// ---------------------------------------------------------------- payload
 
 interface Subscription {
   id: string;
@@ -121,8 +108,6 @@ export function parseSubscription(data: unknown): Subscription | null {
   };
 }
 
-// ---------------------------------------------------------------- helpers
-
 function planPatch(plan: PlanTier): ProfilePatch {
   return { plan_tier: plan, monthly_submission_limit: PLAN_LIMITS[plan] };
 }
@@ -147,10 +132,7 @@ function eventTime(event: DodoEvent, now: Date): Date {
   return parsed && !Number.isNaN(parsed.getTime()) ? parsed : now;
 }
 
-/**
- * Finds our user for a subscription. Order: the user id our checkout stamped into the metadata,
- * then the Dodo customer id, then the billing email (only when nothing stronger is available).
- */
+/** Finds our user for a subscription. */
 async function findProfile(sub: Subscription, deps: BillingDeps): Promise<ProfileRef | null> {
   if (sub.userId) {
     const byId = await deps.store.findProfileById(sub.userId);
@@ -163,8 +145,6 @@ async function findProfile(sub: Subscription, deps: BillingDeps): Promise<Profil
   if (sub.customerEmail) return deps.store.findProfileByEmail(sub.customerEmail);
   return null;
 }
-
-// ---------------------------------------------------------------- dispatch
 
 async function handleSubscriptionEvent(event: DodoEvent, deps: BillingDeps): Promise<HandlerResult> {
   const sub = parseSubscription(event.data);
@@ -202,14 +182,13 @@ async function handleSubscriptionEvent(event: DodoEvent, deps: BillingDeps): Pro
   return activate(event.type, profile, sub, stamp, isNewSubscription, deps);
 }
 
-// ---------------------------------------------------------------- handlers
+async function save(profile: ProfileRef, patch: ProfilePatch, deps: BillingDeps): Promise<HandlerResult> {
+  if (await deps.store.updateProfile(profile.id, patch)) return 'processed';
+  log('info', 'stale billing event ignored', { userId: profile.id });
+  return 'ignored';
+}
 
-/**
- * active / renewed / plan_changed / unpaused: the subscription is paid and running.
- *  - A NEW subscription (first activation) or a renewal starts a fresh quota window.
- *  - A plan change or a reactivation of the same subscription keeps the current usage, or
- *    switching plans back and forth would become an infinite-quota trick.
- */
+/** active / renewed / plan_changed / unpaused: the subscription is paid and running. */
 async function activate(
   type: string,
   profile: ProfileRef,
@@ -224,43 +203,51 @@ async function activate(
   if (!plan) throw new Error(`subscription ${sub.id} has an unknown product (${sub.productId ?? 'none'}); check DODO_PRODUCT_PRO / DODO_PRODUCT_AGENCY`);
 
   const resetsQuota = type === 'subscription.renewed' || (type === 'subscription.active' && isNewSubscription);
-  await deps.store.updateProfile(profile.id, {
-    ...planPatch(plan),
-    billing_customer_id: sub.customerId ?? profile.billing_customer_id,
-    billing_subscription_id: sub.id,
-    billing_updated_at: stamp,
-    ...(resetsQuota ? { current_cycle_usage: 0, cycle_resets_at: cycleEnd(sub.nextBillingDate, deps.now()).toISOString() } : {}),
-  });
-  log('info', 'plan applied', { userId: profile.id, plan, type, resetsQuota });
-  return 'processed';
+  const result = await save(
+    profile,
+    {
+      ...planPatch(plan),
+      billing_customer_id: sub.customerId ?? profile.billing_customer_id,
+      billing_subscription_id: sub.id,
+      billing_updated_at: stamp,
+      ...(resetsQuota ? { current_cycle_usage: 0, cycle_resets_at: cycleEnd(sub.nextBillingDate, deps.now()).toISOString() } : {}),
+    },
+    deps,
+  );
+  if (result === 'processed') log('info', 'plan applied', { userId: profile.id, plan, type, resetsQuota });
+  return result;
 }
 
 /** on_hold / paused: no paid access, but keep the subscription id so reactivation restores it. */
 async function suspend(profile: ProfileRef, sub: Subscription, stamp: string, deps: BillingDeps): Promise<HandlerResult> {
-  await deps.store.updateProfile(profile.id, {
-    ...planPatch('free'),
-    billing_customer_id: sub.customerId ?? profile.billing_customer_id,
-    billing_subscription_id: sub.id,
-    billing_updated_at: stamp,
-  });
-  log('info', 'subscription suspended, free limits apply', { userId: profile.id });
-  return 'processed';
+  const result = await save(
+    profile,
+    {
+      ...planPatch('free'),
+      billing_customer_id: sub.customerId ?? profile.billing_customer_id,
+      billing_subscription_id: sub.id,
+      billing_updated_at: stamp,
+    },
+    deps,
+  );
+  if (result === 'processed') log('info', 'subscription suspended, free limits apply', { userId: profile.id });
+  return result;
 }
 
-/**
- * cancelled / expired / failed: the subscription is over. The user returns to the free tier and
- * may subscribe again. The customer id is kept so past invoices stay reachable in the portal.
- * A cancellation therefore takes effect when Dodo reports it (see docs/billing.md).
- */
+/** cancelled / expired / failed: the subscription is over. */
 async function end(profile: ProfileRef, sub: Subscription, stamp: string, deps: BillingDeps): Promise<HandlerResult> {
-  await deps.store.updateProfile(profile.id, {
-    ...planPatch('free'),
-    billing_customer_id: sub.customerId ?? profile.billing_customer_id,
-    billing_subscription_id: null,
-    billing_updated_at: stamp,
-  });
-  log('info', 'subscription ended, reverted to free', { userId: profile.id });
-  return 'processed';
+  const result = await save(
+    profile,
+    {
+      ...planPatch('free'),
+      billing_customer_id: sub.customerId ?? profile.billing_customer_id,
+      billing_subscription_id: null,
+      billing_updated_at: stamp,
+    },
+    deps,
+  );
+  if (result === 'processed') log('info', 'subscription ended, reverted to free', { userId: profile.id });
+  return result;
 }
 
 /** subscription.updated fires for any field change, so decide from the status it carries. */
@@ -279,9 +266,7 @@ async function updated(profile: ProfileRef, sub: Subscription, stamp: string, is
     case 'active': {
       const plan = sub.productId ? deps.planForProduct(sub.productId) : null;
       if (!plan) return 'ignored';
-      await deps.store.updateProfile(profile.id, { ...planPatch(plan), billing_updated_at: stamp });
-      log('info', 'plan synced from subscription update', { userId: profile.id, plan });
-      return 'processed';
+      return save(profile, { ...planPatch(plan), billing_updated_at: stamp }, deps);
     }
     default:
       return 'ignored'; // pending, past_due (grace period: access continues), unknown

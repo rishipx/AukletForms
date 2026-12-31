@@ -1,5 +1,5 @@
-import { problems } from './problem';
-import type { Payload } from './types';
+import { problems } from '../shared/problem';
+import type { Payload } from '../shared/types';
 
 const MAX_FIELDS = 200;
 
@@ -89,10 +89,7 @@ async function parseMultipart(bytes: Uint8Array, contentType: string): Promise<P
   return collect(entries);
 }
 
-/**
- * Parse application/json, application/x-www-form-urlencoded or multipart/form-data
- * into a flat-ish payload object. Throws ProblemError on any client error.
- */
+/** Parse application/json, application/x-www-form-urlencoded or multipart/form-data into a flat-ish payload object. */
 export async function parseBody(request: Request, maxBytes: number): Promise<Payload> {
   const mime = contentMime(request);
   if (mime !== 'application/json' && mime !== 'application/x-www-form-urlencoded' && mime !== 'multipart/form-data') {

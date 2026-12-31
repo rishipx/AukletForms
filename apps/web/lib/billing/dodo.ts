@@ -10,11 +10,7 @@ export class BillingConfigError extends Error {
   }
 }
 
-/**
- * Dodo Payments has two separate worlds. Test keys only work against test.dodopayments.com and
- * live keys against live.dodopayments.com, so the mode is an explicit env var (default: test).
- * That default means a forgotten variable can never move real money.
- */
+/** Dodo Payments has two separate worlds. */
 export function dodoEnvironment(): 'test_mode' | 'live_mode' {
   return process.env['DODO_PAYMENTS_ENVIRONMENT'] === 'live_mode' ? 'live_mode' : 'test_mode';
 }

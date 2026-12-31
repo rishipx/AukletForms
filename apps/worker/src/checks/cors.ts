@@ -1,13 +1,4 @@
-/**
- * Origin allow-listing and CORS headers.
- *
- * `allowed_domains` entries look like `example.com`, `localhost:3000` or
- * `*.example.com`. Matching rules:
- *  - exact host match, case-insensitive, scheme ignored (http and https both match);
- *  - the port must match exactly (an entry without a port matches only the default port);
- *  - `*.example.com` matches any subdomain but NOT `example.com` itself;
- *  - a pasted scheme/path (`https://example.com/contact`) is tolerated and stripped.
- */
+/** Origin allow-listing and CORS headers. */
 
 interface AllowedEntry {
   hostname: string;
@@ -55,13 +46,7 @@ export function originMatches(origin: string, allowedDomains: readonly string[])
 
 export type CorsDecision = { allowed: true; headers: Record<string, string> } | { allowed: false };
 
-/**
- * Decide whether a request may proceed and which CORS headers to attach.
- *  - empty allow-list            -> allowed, `Access-Control-Allow-Origin: *`
- *  - no Origin and no Referer    -> allowed (server-to-server / curl), no CORS headers
- *  - Origin (else Referer) match -> allowed, origin echoed back
- *  - anything else               -> denied (caller returns 403)
- */
+/** Decide whether a request may proceed and which CORS headers to attach. */
 export function decideCors(request: Request, allowedDomains: readonly string[]): CorsDecision {
   if (allowedDomains.length === 0) {
     return { allowed: true, headers: { 'access-control-allow-origin': '*' } };

@@ -5,10 +5,7 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Only allow same-site relative paths as post-login destinations, so a crafted
- * `?next=https://evil.example` link cannot turn the login flow into an open redirect.
- */
+/** Only allow same-site relative paths as post-login destinations, so a crafted `?next=https://evil.example` link cannot turn the login flow into an open redirect. */
 export function safeNextPath(value: string | null | undefined, fallback = '/dashboard'): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback;
   return value;

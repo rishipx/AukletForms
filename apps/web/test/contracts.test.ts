@@ -31,6 +31,6 @@ describe('shared source copies stay identical', () => {
   const body = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8').replace(/^\/\*\*[\s\S]*?\*\/\n/, '');
 
   it('secrets.ts is the same in the dashboard and the Worker', () => {
-    expect(body('apps/web/lib/security/secrets.ts')).toBe(body('apps/worker/src/secrets.ts'));
+    expect(body('apps/web/lib/security/secrets.ts')).toBe(body('apps/worker/src/shared/secrets.ts'));
   });
 });

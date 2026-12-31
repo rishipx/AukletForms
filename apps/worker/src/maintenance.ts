@@ -1,14 +1,8 @@
-import { errorMessage, log } from './log';
-import { purgeOldData } from './supabase';
-import type { Env } from './types';
+import { errorMessage, log } from './shared/log';
+import { purgeOldData } from './data/supabase';
+import type { Env } from './shared/types';
 
-/**
- * Runs once a day from the cron trigger in wrangler.toml.
- *  - Applies the retention policy (see purge_old_data in the database migrations).
- *  - The same request is database activity, which keeps a free Supabase project from
- *    being paused for inactivity.
- * Throws on failure so the failed run is visible in the Cloudflare dashboard.
- */
+/** Runs once a day from the cron trigger in wrangler.toml. */
 export async function runMaintenance(env: Env): Promise<void> {
   try {
     const result = await purgeOldData(env);

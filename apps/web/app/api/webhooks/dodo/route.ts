@@ -8,13 +8,7 @@ import { errorMessage, log } from '@/lib/log';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * Dodo Payments webhook receiver.
- *  - Verifies the signature against the RAW body (parsing it first would break the HMAC).
- *  - 401 for bad signatures: Dodo's own examples use 401, and retrying cannot fix it.
- *  - 5xx for processing failures: Dodo retries with backoff (up to 8 attempts), and the
- *    handlers are idempotent, so retries are safe.
- */
+/** Dodo Payments webhook receiver. */
 export async function POST(request: Request): Promise<Response> {
   const webhookId = request.headers.get('webhook-id');
   if (!webhookId) {

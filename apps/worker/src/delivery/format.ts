@@ -1,4 +1,4 @@
-import type { FormConfig, Payload } from './types';
+import type { FormConfig, Payload } from '../shared/types';
 
 export interface SubmissionView {
   id: string;

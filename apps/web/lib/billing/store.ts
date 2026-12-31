@@ -45,9 +45,16 @@ export function createSupabaseBillingStore(): BillingStore {
     },
 
     async updateProfile(id, patch: ProfilePatch) {
-      const { data, error } = await db.from('profiles').update(patch).eq('id', id).select('id');
+      let query = db.from('profiles').update(patch).eq('id', id);
+      // Checked inside the UPDATE, so two events arriving together cannot apply out of order.
+      if (patch.billing_updated_at) {
+        query = query.or(`billing_updated_at.is.null,billing_updated_at.lte."${patch.billing_updated_at}"`);
+      }
+      const { data, error } = await query.select('id,billing_updated_at'); // PostgREST needs filtered columns in the result
       if (error) throw new Error(`profile update failed: ${error.message}`);
-      if (!data || data.length === 0) throw new Error(`profile ${id} no longer exists`);
+      if (data && data.length > 0) return true;
+      if (await findOne('id', id)) return false;
+      throw new Error(`profile ${id} no longer exists`);
     },
   };
 }

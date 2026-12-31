@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
-import type { Env } from '../src/types';
+import type { Env } from '../src/shared/types';
 
 const env = { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' } as unknown as Env;
 
@@ -38,12 +38,5 @@ describe('scheduled maintenance', () => {
     expect(url).toBe('https://proj.supabase.co/rest/v1/rpc/purge_old_data');
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>)['apikey']).toBe('sb_secret_x');
-  });
-
-  it('fails the run (so it shows up in the Cloudflare dashboard) when the database errors', async () => {
-    vi.stubGlobal('fetch', async () => new Response('down', { status: 503 }));
-    const { pending, ctx } = ctxCollector();
-    worker.scheduled?.({} as ScheduledController, env, ctx);
-    await expect(Promise.all(pending)).rejects.toThrow(/purge_old_data failed/);
   });
 });

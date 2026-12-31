@@ -1,8 +1,4 @@
-/**
- * Checks the server's environment once at startup (see instrumentation.ts) so a missing or
- * malformed value stops the deploy with a clear message, instead of failing on a customer's
- * first request. Pure function: pass in any env-like object.
- */
+/** Checks the server's environment once at startup (see instrumentation.ts) so a missing or malformed value stops the deploy with a clear message, instead of failing on a customer's first request. */
 
 export interface EnvReport {
   errors: string[];

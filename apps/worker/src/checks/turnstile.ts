@@ -1,16 +1,11 @@
-import { isRecord } from './types';
+import { isRecord } from '../shared/types';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const MAX_TOKEN_LENGTH = 2048; // documented Turnstile limit
 
 export type TurnstileResult = { success: true } | { success: false; errorCodes: string[] };
 
-/**
- * Verify a Turnstile token with the form's own secret key.
- * Resolves with `success: false` for a rejected token; THROWS if Cloudflare
- * cannot be reached, so the caller can fail closed with a 503 instead of
- * wrongly telling a real user they are a bot.
- */
+/** Verify a Turnstile token with the form's own secret key. */
 export async function verifyTurnstile(secret: string, token: string, remoteIp: string | null): Promise<TurnstileResult> {
   if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
     return { success: false, errorCodes: ['invalid-input-response'] };
