@@ -71,4 +71,4 @@ To run or deploy it yourself, see the [setup guide](./docs/setup.md).
 - Slack and Discord webhook URLs are stored unencrypted.
 - A failed alert is retried once, then only logged.
 
-[GPL-3.0 License](./LICENSE)
+[MIT License](./LICENSE)
